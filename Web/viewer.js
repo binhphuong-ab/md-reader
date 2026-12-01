@@ -4,12 +4,7 @@
 (() => {
   'use strict';
 
-  // macOS: WKScriptMessageHandler. Android: a @JavascriptInterface named MDRAndroid.
-  const post = (msg) => {
-    if (window.webkit?.messageHandlers?.mdr) window.webkit.messageHandlers.mdr.postMessage(msg);
-    else window.MDRAndroid?.post(JSON.stringify(msg));
-  };
-  const isAndroid = !!window.MDRAndroid;
+  const post = (msg) => window.webkit?.messageHandlers?.mdr?.postMessage(msg);
   const narrow = () => window.matchMedia('(max-width: 760px)').matches;
   const $ = (sel) => document.querySelector(sel);
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -78,7 +73,7 @@
     startOnLoad: false,
     theme: 'base',
     darkMode: true,
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, Roboto, sans-serif',
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif',
     themeVariables: {
       darkMode: true,
       background: '#1b1e24',
@@ -276,93 +271,6 @@
   // On narrow screens the outline is a drawer over the text; tapping outside closes it.
   $('#backdrop').addEventListener('click', () => setOutline(false, true));
 
-  if (isAndroid) {
-    document.body.classList.add('android');
-    setUpPullToReveal();
-  }
-
-  // The Outline/Open buttons are hidden while reading. At the very top of the page, a long
-  // pull slides the whole page down (with rubber-band resistance) and reveals them above it;
-  // crossing the threshold gives one haptic tick. Released past it, the page settles open
-  // with a slight spring; released early, it springs back. Scrolling down, or tapping one of
-  // the buttons, closes it again. All motion comes from --pull / --p (see viewer.css).
-  function setUpPullToReveal() {
-    const fab = $('#fab'), body = document.body;
-    const OPEN = 52;                     // px the page sits lower while the buttons show
-    const MAX = 450;                     // rubber band never goes beyond this
-    const SOFT = 600;                    // larger = less resistance (page follows ~0.75× the finger at first)
-    const ARM_DY = 400;                  // finger travel (CSS px) needed before release opens it
-    fab.hidden = false;
-    let startY = null, pulling = false, ticked = false, open = false, d = 0, dyNow = 0, frame = 0, compensating = false;
-
-    const rubber = (dy) => MAX * (1 - Math.exp(-dy / SOFT));
-    const D_ARM = rubber(ARM_DY);        // how far the page has slid at the arming point (≈ 220 px)
-    // px = page offset; p = button reveal 0…1 (fills over the whole pull, full only once armed)
-    const apply = (px, mode, p = Math.min(px / D_ARM, 1)) => {
-      body.classList.toggle('settle-open', mode === 'open');
-      body.classList.toggle('settle-close', mode === 'close');
-      body.style.setProperty('--pull', `${px}px`);
-      body.style.setProperty('--p', String(p));
-    };
-    const setOpen = (v) => { open = v; body.classList.toggle('fab-open', v); };
-    const close = () => { if (open) { setOpen(false); apply(0, 'close', 0); } };
-
-    document.addEventListener('touchstart', (e) => {
-      const ok = !open && window.scrollY <= 0 && e.touches.length === 1 &&
-        !body.classList.contains('outline-open') && overlay.hidden;
-      startY = ok ? e.touches[0].clientY : null;
-      pulling = false; ticked = false; d = 0; dyNow = 0;
-    }, { passive: true });
-
-    document.addEventListener('touchmove', (e) => {
-      if (startY === null) return;
-      const dy = e.touches[0].clientY - startY;
-      if (dy <= 0 && !pulling) return;
-      pulling = true;
-      body.classList.add('pulling');
-      dyNow = Math.max(0, dy);
-      d = rubber(dyNow);
-      if (!ticked && dyNow >= ARM_DY) { ticked = true; post({ type: 'haptic' }); }
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => apply(d));     // one style write per frame
-    }, { passive: true });
-
-    const end = () => {
-      if (startY === null) return;
-      startY = null;
-      if (!pulling) return;
-      pulling = false;
-      body.classList.remove('pulling');
-      cancelAnimationFrame(frame);
-      if (dyNow >= ARM_DY) { setOpen(true); apply(OPEN, 'open', 1); } else apply(0, 'close', 0);
-    };
-    document.addEventListener('touchend', end, { passive: true });
-    document.addEventListener('touchcancel', end, { passive: true });
-
-    // Scrolling down while open: drop the offset and scroll back by the same amount in the
-    // same frame, so the text doesn't move on screen.
-    window.addEventListener('scroll', () => {
-      if (!open || compensating || window.scrollY <= OPEN + 8) return;
-      compensating = true;
-      setOpen(false);
-      apply(0, undefined, 0);
-      window.scrollBy(0, -OPEN);
-      requestAnimationFrame(() => { compensating = false; });
-    }, { passive: true });
-
-    $('#fab-outline').addEventListener('click', () => {
-      close();
-      setOutline(!body.classList.contains('outline-open'), true);
-    });
-    $('#fab-open').addEventListener('click', () => { close(); post({ type: 'pick' }); });
-  }
-
-  // Android back button: close the zoomed diagram, then the drawer; false = leave the app.
-  function back() {
-    if (!overlay.hidden) { overlay.hidden = true; return true; }
-    if (narrow() && document.body.classList.contains('outline-open')) { setOutline(false, true); return true; }
-    return false;
-  }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') overlay.hidden = true; });
 
   document.addEventListener('click', (e) => {
@@ -404,6 +312,6 @@
     document.documentElement.style.setProperty('--top-inset', `${px}px`);
   }
 
-  window.MDR = { render, setOutline, setTopInset, back };
+  window.MDR = { render, setOutline, setTopInset };
   post({ type: 'ready' });
 })();

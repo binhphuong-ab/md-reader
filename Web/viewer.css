@@ -16,8 +16,8 @@
   --side: 36px;       /* left/right margin around the text */
   --top-inset: 0px;   /* height of the auto-hiding title bar, set from Swift */
   --sbw: 0px;         /* scrollbar width, set from JS: added on the left so the column is centred in the window */
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, Roboto, sans-serif;
-  --mono: "SF Mono", ui-monospace, Menlo, "Roboto Mono", monospace;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, monospace;
 }
 
 * { box-sizing: border-box; }
@@ -224,50 +224,6 @@ details.frontmatter pre { margin: 8px 0 2px; font: 12.5px/1.55 var(--mono); colo
   }
   .table-wrap { font-size: .9em; }
   .mermaid-block { padding: 12px; }
-}
-
-/* ---------- Android floating buttons ---------- */
-#fab {
-  position: fixed; z-index: 7; top: calc(var(--top-inset) + 8px); right: 10px;
-  display: flex; gap: 8px;
-}
-#fab[hidden] { display: none; }
-#fab button {
-  width: 40px; height: 40px; border-radius: 20px; padding: 0;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(30, 33, 40, .82); border: 1px solid var(--border);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-}
-#fab svg { width: 20px; height: 20px; fill: none; stroke: #c9cfd8; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#fab button:active { background: var(--accent-soft); }
-#fab button:active svg { stroke: var(--accent); }
-/* Pull-to-reveal (setUpPullToReveal in viewer.js). Two animatable values drive everything:
-   --pull = how far the page has slid down (px), --p = how revealed the buttons are (0…1).
-   While the finger moves, JS sets them directly; on release .settle-open / .settle-close
-   transition them from wherever they are, so nothing ever jumps. */
-@property --pull { syntax: "<length>"; inherits: true; initial-value: 0px; }
-@property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
-body.android.settle-open  { transition: --pull .5s cubic-bezier(.2, 1.25, .4, 1), --p .5s cubic-bezier(.2, 1.25, .4, 1); }
-body.android.settle-close { transition: --pull .3s cubic-bezier(.3, .7, .4, 1), --p .22s ease-out; }
-body.android #page { padding-top: calc(var(--top-inset) + 16px); transform: translateY(var(--pull)); }
-body.android.pulling #page { will-change: transform; }
-#fab {
-  opacity: var(--p);
-  transform: translateY(calc((1 - var(--p)) * -18px)) scale(calc(.88 + .12 * var(--p)));
-  pointer-events: none;
-}
-body.fab-open #fab { pointer-events: auto; }
-html:has(body.android) { overscroll-behavior-y: none; }   /* the pull is the feedback, not a stretch */
-/* Edge-to-edge Android: a strip behind the status bar so text doesn't scroll under the clock. */
-body.android::before {
-  content: ""; position: fixed; z-index: 8; top: 0; left: 0; right: 0; height: var(--top-inset);
-  background: var(--bg);
-}
-/* Android: Roboto for text (preferred over MiSans), and Noto Serif Bold for headings, like
-   Telegram's Instant View. Android ships a real bold Noto Serif, so headings stay crisp,
-   while Roboto on HyperOS has no bold file and its synthesized bold looks thin at large sizes. */
-body.android h1, body.android h2, body.android h3, body.android h4, body.android h5, body.android h6 {
-  font-family: "Noto Serif", serif; font-weight: 700; letter-spacing: 0;
 }
 
 @media print {
