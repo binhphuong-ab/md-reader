@@ -21,6 +21,16 @@ Everything is bundled, so it works offline.
 There is also an Android version, in its own repo:
 [md-reader-android](https://github.com/binhphuong-ab/md-reader-android).
 
+## Quick Look
+
+Select a `.md` file in Finder and press Space: the preview is rendered the same way as in the
+app (math, diagrams, code colours, images next to the file), in the theme chosen in
+View ▸ Theme. It comes from a Quick Look extension inside the app
+(`Contents/PlugIns/MDReaderQuickLook.appex`) that `./build.sh` installs and registers. If Finder
+still shows plain text, check that **MD Reader** is turned on in System Settings → General →
+Login Items & Extensions → Quick Look, then run `qlmanage -r`. The preview is read-only: links
+and the Copy button do nothing there.
+
 ## Shortcuts
 
 | Key | Action |
@@ -56,6 +66,10 @@ Finder → select any .md → Get Info → Open with: MD Reader → Change All�
   NSDocument that polls the file for changes, `ViewerWindowController` owns the
   WKWebView, toolbar and zoom, `ChromeAutoHider` fades the title bar, and `SchemeHandler` serves `mdr://app/…` (the
   viewer) and `mdr://file/…` (local images) to the web view.
+- `Sources/MDReaderQuickLook/`: the Quick Look extension. Its `PreviewViewController` loads the
+  same `Web/` viewer through the same `SchemeHandler`. SwiftPM can't build an `.appex`, so
+  `build.sh` compiles it with `swiftc` and signs it (sandboxed, see its `.entitlements`)
+  before the app.
 - `Web/`: `viewer.html/css/js` does the rendering with markdown-it + KaTeX +
   Mermaid + highlight.js. `Web/vendor/` holds pinned copies of those libraries;
   run `tools/vendor.sh` to upgrade them.

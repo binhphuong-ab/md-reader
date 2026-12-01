@@ -17,6 +17,17 @@ BIN="$(swift build -c release --arch arm64 --show-bin-path)/$EXEC_NAME"   # the 
 [ -x "$BIN" ] || { echo "build failed"; exit 1; }
 [ "$(lipo -archs "$BIN")" = "arm64" ] || { echo "expected an arm64-only binary, got: $(lipo -archs "$BIN")"; exit 1; }
 
+echo "==> quick look extension"
+# Built with swiftc directly: SwiftPM can't make an .appex. It shares SchemeHandler.swift with the app.
+QL_NAME="MDReaderQuickLook"
+mkdir -p build
+swiftc -O -target arm64-apple-macos14.0 -application-extension -parse-as-library \
+    -module-name "$QL_NAME" \
+    Sources/MDReaderQuickLook/*.swift Sources/MDReader/SchemeHandler.swift \
+    -framework AppKit -framework WebKit -framework Quartz \
+    -Xlinker -e -Xlinker _NSExtensionMain \
+    -o "build/$QL_NAME"
+
 echo "==> icon"
 rm -rf build/AppIcon.iconset && mkdir -p build
 swift tools/make-icon.swift build/AppIcon.iconset
@@ -28,6 +39,38 @@ mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
 cp "$BIN" "$BUNDLE/Contents/MacOS/$EXEC_NAME"
 cp build/AppIcon.icns "$BUNDLE/Contents/Resources/AppIcon.icns"
 cp -R Web "$BUNDLE/Contents/Resources/web"
+
+APPEX="$BUNDLE/Contents/PlugIns/$QL_NAME.appex"
+mkdir -p "$APPEX/Contents/MacOS" "$APPEX/Contents/Resources"
+cp "build/$QL_NAME" "$APPEX/Contents/MacOS/$QL_NAME"
+cp -R Web "$APPEX/Contents/Resources/web"
+cat > "$APPEX/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>                 <string>$QL_NAME</string>
+    <key>CFBundleDisplayName</key>          <string>$APP_NAME Quick Look</string>
+    <key>CFBundleIdentifier</key>           <string>$BUNDLE_ID.QuickLook</string>
+    <key>CFBundleVersion</key>              <string>$VERSION</string>
+    <key>CFBundleShortVersionString</key>   <string>$VERSION</string>
+    <key>CFBundlePackageType</key>          <string>XPC!</string>
+    <key>CFBundleExecutable</key>           <string>$QL_NAME</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>LSMinimumSystemVersion</key>       <string>14.0</string>
+    <key>NSExtension</key>
+    <dict>
+        <key>NSExtensionPointIdentifier</key> <string>com.apple.quicklook.preview</string>
+        <key>NSExtensionPrincipalClass</key>  <string>$QL_NAME.PreviewViewController</string>
+        <key>NSExtensionAttributes</key>
+        <dict>
+            <key>QLSupportedContentTypes</key>  <array><string>net.daringfireball.markdown</string></array>
+            <key>QLSupportsSearchableItems</key><false/>
+        </dict>
+    </dict>
+</dict>
+</plist>
+PLIST
 
 cat > "$BUNDLE/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -79,7 +122,10 @@ cat > "$BUNDLE/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-codesign --force --deep --sign - "$BUNDLE"
+# Inside out: the extension first, with its sandbox entitlements, then the app around it
+# (no --deep, which would re-sign the extension without them).
+codesign --force --sign - --entitlements Sources/MDReaderQuickLook/MDReaderQuickLook.entitlements "$APPEX"
+codesign --force --sign - "$BUNDLE"
 echo "==> built $BUNDLE"
 
 if [[ "${1:-}" != "--no-install" ]]; then
@@ -87,5 +133,11 @@ if [[ "${1:-}" != "--no-install" ]]; then
     rm -rf "/Applications/$BUNDLE"
     cp -R "$BUNDLE" /Applications/
     /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "/Applications/$BUNDLE"
+    # Quick Look extension: register it, drop the old copy (if any) and reset Quick Look's cache
+    pluginkit -r "$APPEX" 2>/dev/null || true
+    pluginkit -a "/Applications/$APPEX"
+    pluginkit -e use -i "$BUNDLE_ID.QuickLook" || true
+    qlmanage -r >/dev/null 2>&1 || true
+    qlmanage -r cache >/dev/null 2>&1 || true
     echo "==> installed /Applications/$BUNDLE"
 fi

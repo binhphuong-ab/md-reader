@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>com.apple.security.app-sandbox</key>                  <true/>
+    <key>com.apple.security.files.user-selected.read-only</key> <true/>
+    <!-- WKWebView's helper processes (networking) don't start without it, even though the
+         page loads only bundled files; the preview never fetches anything from the network -->
+    <key>com.apple.security.network.client</key>                <true/>
+    <!-- read-only access to the rest of the disk, so relative images next to the .md show up
+         (the sandbox otherwise grants only the previewed file itself) -->
+    <key>com.apple.security.temporary-exception.files.absolute-path.read-only</key>
+    <array><string>/</string></array>
+    <!-- read the app's View ▸ Theme choice, so the preview uses the same colours -->
+    <key>com.apple.security.temporary-exception.shared-preference.read-only</key>
+    <array><string>com.binhphuong-ab.mdreader</string></array>
+</dict>
+</plist>
