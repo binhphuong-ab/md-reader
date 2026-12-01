@@ -2,7 +2,7 @@ import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
-        NSApp.appearance = NSAppearance(named: .darkAqua)   // the whole app is dark, whatever the system says
+        NSApp.appearance = Theme.current.appearance   // follows the chosen theme, whatever the system says
         NSApp.mainMenu = MainMenu.build()
     }
 
@@ -69,6 +69,7 @@ enum MainMenu {
 
         main.addItem(submenu("View", [
             item("Show/Hide Outline", #selector(ViewerWindowController.toggleOutline(_:)), "s", [.command, .control]),
+            submenu("Theme", ThemeMenu.items()),
             .separator(),
             item("Actual Size", #selector(ViewerWindowController.actualSize(_:)), "0"),
             item("Zoom In", #selector(ViewerWindowController.zoomIn(_:)), "="),

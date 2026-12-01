@@ -8,7 +8,6 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, WKNavi
     private let chrome = ChromeAutoHider()
     private var pageReady = false
 
-    private static let background = NSColor(srgbRed: 0x15 / 255.0, green: 0x17 / 255.0, blue: 0x1c / 255.0, alpha: 1)
     private static let zoomKey = "pageZoom", outlineKey = "showOutline"
     private static let zoomChanged = Notification.Name("MDReaderZoomChanged")
 
@@ -19,7 +18,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, WKNavi
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
         window.minSize = NSSize(width: 480, height: 360)
-        window.backgroundColor = Self.background
+        window.backgroundColor = Theme.current.background
         window.toolbarStyle = .unified
         window.tabbingMode = .preferred
         super.init(window: window)
@@ -32,6 +31,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, WKNavi
         window.setFrameAutosaveName("MDReaderWindow")
         NotificationCenter.default.addObserver(self, selector: #selector(applyZoom),
                                                name: Self.zoomChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(applyTheme),
+                                               name: Theme.changed, object: nil)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -51,13 +52,14 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, WKNavi
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(SchemeHandler(), forURLScheme: SchemeHandler.scheme)
         config.userContentController.add(MessageProxy(self), name: "mdr")
+        setThemeScript(in: config.userContentController)
         config.preferences.isElementFullscreenEnabled = false
 
         webView = WKWebView(frame: window!.contentView!.bounds, configuration: config)
         webView.autoresizingMask = [.width, .height]
         webView.navigationDelegate = self
         webView.setValue(false, forKey: "drawsBackground")   // no white flash before the CSS loads
-        webView.underPageBackgroundColor = Self.background
+        webView.underPageBackgroundColor = Theme.current.background
         webView.allowsMagnification = true
         webView.pageZoom = CGFloat(UserDefaults.standard.object(forKey: Self.zoomKey) as? Double ?? 1.0)
         window!.contentView!.addSubview(webView)
@@ -81,6 +83,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, WKNavi
             pageReady = true
             setOutline(UserDefaults.standard.object(forKey: Self.outlineKey) as? Bool ?? true)
             webView.evaluateJavaScript("MDR.setTopInset(\(Int(chrome.barHeight.rounded())))")
+            webView.evaluateJavaScript("MDR.setTheme('\(Theme.current.rawValue)')")   // in case it changed while loading
             render(keepScroll: false)
             window?.makeFirstResponder(webView)
         case "open":
@@ -193,6 +196,24 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, WKNavi
 
     @objc private func applyZoom() {
         webView.pageZoom = CGFloat(UserDefaults.standard.object(forKey: Self.zoomKey) as? Double ?? 1.0)
+    }
+
+    // MARK: - theme
+
+    /// Sets data-theme before the page's CSS applies, so a new window (or a reloaded page)
+    /// never flashes the previous theme's colours.
+    private func setThemeScript(in controller: WKUserContentController) {
+        controller.removeAllUserScripts()
+        controller.addUserScript(WKUserScript(source: Theme.current.documentStartScript,
+                                              injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
+    @objc private func applyTheme() {
+        let theme = Theme.current
+        window?.backgroundColor = theme.background
+        webView.underPageBackgroundColor = theme.background
+        setThemeScript(in: webView.configuration.userContentController)
+        if pageReady { webView.evaluateJavaScript("MDR.setTheme('\(theme.rawValue)')") }
     }
 
     // MARK: - toolbar

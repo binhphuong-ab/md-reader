@@ -17,4 +17,5 @@ cp -R $N/katex/dist/fonts                                        "$V/katex/fonts
 cp $N/mermaid/dist/mermaid.min.js                                "$V/mermaid.min.js"
 cp $N/@highlightjs/cdn-assets/highlight.min.js                   "$V/highlight.min.js"
 cp $N/@highlightjs/cdn-assets/styles/github-dark.min.css         "$V/hljs-github-dark.min.css"
+cp $N/@highlightjs/cdn-assets/styles/github.min.css              "$V/hljs-github.min.css"
 echo "vendored into $V"

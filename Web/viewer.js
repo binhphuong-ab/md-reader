@@ -1,5 +1,6 @@
 // MD Reader — renders Markdown (+ KaTeX math, Mermaid, GFM tables) into #content.
-// Swift calls MDR.render(text, dir, keepScroll), MDR.setOutline(on, animate), MDR.setTopInset(px);
+// Swift calls MDR.render(text, dir, keepScroll), MDR.setOutline(on, animate), MDR.setTopInset(px),
+// MDR.setTheme('dark' | 'light' | 'paper');
 // this page talks back through window.webkit.messageHandlers.mdr.
 (() => {
   'use strict';
@@ -69,67 +70,82 @@
 
   // ---------- Mermaid ----------
   // 'base' is Mermaid's customisable theme: everything is derived from these colours.
-  mermaid.initialize({
-    startOnLoad: false,
-    theme: 'base',
-    darkMode: true,
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif',
-    themeVariables: {
-      darkMode: true,
-      background: '#1b1e24',
-      fontSize: '15px',
-      // Dark green palette: deep forest fills, muted green borders, sage lines.
-      primaryColor: '#1c3327',
-      primaryTextColor: '#e4efe8',
-      primaryBorderColor: '#3f8a62',
-      secondaryColor: '#213a2d',
-      secondaryTextColor: '#e4efe8',
-      secondaryBorderColor: '#3f8a62',
-      tertiaryColor: '#18261f',
-      tertiaryTextColor: '#e4efe8',
-      tertiaryBorderColor: '#2f6a4b',
-      lineColor: '#7d9688',
-      textColor: '#d6e0da',
-      mainBkg: '#1c3327',
-      nodeBorder: '#3f8a62',
-      edgeLabelBackground: '#1e2a23',
-      clusterBkg: '#17201b',
-      clusterBorder: '#2f5a43',
-      titleColor: '#e4efe8',
-      // state diagrams
-      stateBkg: '#1c3327',
-      stateBorder: '#3f8a62',
-      stateLabelColor: '#e4efe8',
-      compositeBackground: '#161e1a',
-      compositeTitleBackground: '#1f3a2c',
-      compositeBorder: '#2f6a4b',
-      altBackground: '#18241e',
-      transitionColor: '#7d9688',
-      transitionLabelColor: '#d6e0da',
-      specialStateColor: '#5fb886',
-      innerEndBackground: '#5fb886',
-      // sequence diagrams
-      actorBkg: '#1c3327',
-      actorBorder: '#3f8a62',
-      actorTextColor: '#e4efe8',
-      actorLineColor: '#3f8a62',
-      signalColor: '#c4d2ca',
-      signalTextColor: '#d6e0da',
-      labelBoxBkgColor: '#1c3327',
-      labelBoxBorderColor: '#3f8a62',
-      labelTextColor: '#e4efe8',
-      activationBkgColor: '#24402f',
-      activationBorderColor: '#3f8a62',
-      noteBkgColor: '#3a3424',
-      noteTextColor: '#efe6cf',
-      noteBorderColor: '#7d6a3e',
-      // pie
-      pieStrokeColor: '#1b1e24', pieOuterStrokeColor: '#1b1e24', pieStrokeWidth: '2px',
-      pieTitleTextColor: '#e4efe8', pieLegendTextColor: '#d6e0da', pieSectionTextColor: '#0f1512',
-      pie1: '#4fae7b', pie2: '#86c9a0', pie3: '#2e7a55', pie4: '#b9dcc6', pie5: '#c9b26b', pie6: '#5a9c9e',
+  // Each page theme has its own palette, all built on the same greens.
+  const MERMAID_THEMES = {
+    // Dark green palette: deep forest fills, muted green borders, sage lines.
+    dark: {
+      darkMode: true, background: '#1b1e24',
+      fill: '#1c3327', fill2: '#213a2d', fill3: '#18261f', text: '#e4efe8', label: '#d6e0da',
+      border: '#3f8a62', border2: '#2f6a4b', line: '#7d9688', signal: '#c4d2ca',
+      edgeLabel: '#1e2a23', cluster: '#17201b', clusterBorder: '#2f5a43',
+      composite: '#161e1a', compositeTitle: '#1f3a2c', alt: '#18241e', activation: '#24402f',
+      special: '#5fb886', noteBg: '#3a3424', noteText: '#efe6cf', noteBorder: '#7d6a3e',
+      pieText: '#0f1512', pie: ['#4fae7b', '#86c9a0', '#2e7a55', '#b9dcc6', '#c9b26b', '#5a9c9e'],
     },
-    flowchart: { curve: 'basis', htmlLabels: true },
-  });
+    // Light: pale mint fills with the same green borders and dark ink.
+    light: {
+      darkMode: false, background: '#f6f8fa',
+      fill: '#e3f1e8', fill2: '#d7eadf', fill3: '#eef6f1', text: '#16251c', label: '#2b3a31',
+      border: '#3f8a62', border2: '#6aa585', line: '#5f7a6b', signal: '#3d5246',
+      edgeLabel: '#eef5f0', cluster: '#f3f8f5', clusterBorder: '#9cc4ad',
+      composite: '#f1f6f3', compositeTitle: '#dcece2', alt: '#eaf3ed', activation: '#cfe6d8',
+      special: '#2e7a55', noteBg: '#fbf3d5', noteText: '#5a4a1f', noteBorder: '#d1b867',
+      pieText: '#0f1512', pie: ['#3f9a6b', '#86c9a0', '#2a6e4c', '#b9dcc6', '#c9a94f', '#4f8f91'],
+    },
+    // Paper: sage-green fills on the cream page, brown ink, olive lines.
+    paper: {
+      darkMode: false, background: '#efe5cd',
+      fill: '#dfe6cc', fill2: '#d4dfbf', fill3: '#e9e8d0', text: '#2a2218', label: '#3b3226',
+      border: '#4e7d59', border2: '#7d9c76', line: '#7a7058', signal: '#4a4031',
+      edgeLabel: '#ede3c8', cluster: '#ebe3c9', clusterBorder: '#b8b48c',
+      composite: '#ece4cb', compositeTitle: '#dde3c6', alt: '#e8e2c6', activation: '#cddbb9',
+      special: '#3d6e4b', noteBg: '#f6e7b8', noteText: '#4f3f1c', noteBorder: '#c4a75a',
+      pieText: '#1e1a10', pie: ['#4e8a5f', '#93b98a', '#356b47', '#c3d4a8', '#c29a48', '#6a8f8a'],
+    },
+  };
+
+  function initMermaid(theme) {
+    const c = MERMAID_THEMES[theme] || MERMAID_THEMES.dark;
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      darkMode: c.darkMode,
+      fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif',
+      themeVariables: {
+        darkMode: c.darkMode,
+        background: c.background,
+        fontSize: '15px',
+        primaryColor: c.fill, primaryTextColor: c.text, primaryBorderColor: c.border,
+        secondaryColor: c.fill2, secondaryTextColor: c.text, secondaryBorderColor: c.border,
+        tertiaryColor: c.fill3, tertiaryTextColor: c.text, tertiaryBorderColor: c.border2,
+        lineColor: c.line,
+        textColor: c.label,
+        mainBkg: c.fill,
+        nodeBorder: c.border,
+        edgeLabelBackground: c.edgeLabel,
+        clusterBkg: c.cluster,
+        clusterBorder: c.clusterBorder,
+        titleColor: c.text,
+        // state diagrams
+        stateBkg: c.fill, stateBorder: c.border, stateLabelColor: c.text,
+        compositeBackground: c.composite, compositeTitleBackground: c.compositeTitle, compositeBorder: c.border2,
+        altBackground: c.alt,
+        transitionColor: c.line, transitionLabelColor: c.label,
+        specialStateColor: c.special, innerEndBackground: c.special,
+        // sequence diagrams
+        actorBkg: c.fill, actorBorder: c.border, actorTextColor: c.text, actorLineColor: c.border,
+        signalColor: c.signal, signalTextColor: c.label,
+        labelBoxBkgColor: c.fill, labelBoxBorderColor: c.border, labelTextColor: c.text,
+        activationBkgColor: c.activation, activationBorderColor: c.border,
+        noteBkgColor: c.noteBg, noteTextColor: c.noteText, noteBorderColor: c.noteBorder,
+        // pie
+        pieStrokeColor: c.background, pieOuterStrokeColor: c.background, pieStrokeWidth: '2px',
+        pieTitleTextColor: c.text, pieLegendTextColor: c.label, pieSectionTextColor: c.pieText,
+        pie1: c.pie[0], pie2: c.pie[1], pie3: c.pie[2], pie4: c.pie[3], pie5: c.pie[4], pie6: c.pie[5],
+      },
+      flowchart: { curve: 'basis', htmlLabels: true },
+    });
+  }
 
   const mermaidCache = new Map(); // source → svg, so live reloads don't make the page jump
   let mermaidCounter = 0;
@@ -219,7 +235,9 @@
 
   // ---------- render ----------
   let renderSeq = 0;
+  let last = null;   // { text, dir } of the shown document, for re-rendering on a theme change
   async function render(text, dir, keepScroll) {
+    last = { text, dir };
     const seq = ++renderSeq;
     const y = window.scrollY;
     docDir = dir || '';
@@ -307,11 +325,32 @@
   window.addEventListener('resize', updateScrollbarOffset);
   new ResizeObserver(updateScrollbarOffset).observe(document.body);
 
+  // ---------- theme ----------
+  // Swift sets data-theme on <html> before this script runs (a document-start user script),
+  // so the first paint already has the right colours. Diagrams have their colours baked into
+  // the SVG, so changing theme re-renders them.
+  let theme = null;
+  function applyTheme(name) {
+    if (!MERMAID_THEMES[name]) name = 'dark';
+    document.documentElement.dataset.theme = name;
+    $('#hljs-dark').disabled = name !== 'dark';
+    $('#hljs-light').disabled = name === 'dark';
+    if (name === theme) return false;
+    theme = name;
+    initMermaid(name);
+    mermaidCache.clear();
+    return true;
+  }
+  function setTheme(name) {
+    if (applyTheme(name) && last) render(last.text, last.dir, true);
+  }
+  applyTheme(document.documentElement.dataset.theme || 'dark');
+
   // Room for the native title bar, which overlays the page and auto-hides.
   function setTopInset(px) {
     document.documentElement.style.setProperty('--top-inset', `${px}px`);
   }
 
-  window.MDR = { render, setOutline, setTopInset };
+  window.MDR = { render, setOutline, setTopInset, setTheme };
   post({ type: 'ready' });
 })();
