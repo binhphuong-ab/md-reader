@@ -41,7 +41,6 @@
   --scroll-thumb-hover: #3b404b;
   --outline-w: 270px;
   --side: 36px;       /* left/right margin around the text */
-  --top-inset: 0px;   /* height of the auto-hiding title bar, set from Swift */
   --sbw: 0px;         /* scrollbar width, set from JS: added on the left so the column is centred in the window */
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
   --mono: "SF Mono", ui-monospace, Menlo, monospace;
@@ -149,7 +148,9 @@ body {
 ::selection { background: var(--selection); }
 
 /* ---------- layout ---------- */
-#page { padding: calc(var(--top-inset) + 28px) var(--side) 120px calc(var(--side) + var(--sbw)); }
+/* No room is kept for the title bar: it is hidden while reading, and when the mouse brings it
+   back it floats over the top of the page instead of pushing the text down. */
+#page { padding: 12px var(--side) 120px calc(var(--side) + var(--sbw)); }
 body.animate #page { transition: padding-left .18s ease; }
 body.animate #outline { transition: transform .18s ease; }
 /* Full width: the text uses the whole window, with only the small --side margins. */
@@ -157,7 +158,7 @@ body.animate #outline { transition: transform .18s ease; }
 #outline {
   position: fixed; top: 0; bottom: 0; left: 0;
   width: var(--outline-w);
-  padding: calc(var(--top-inset) + 14px) 14px 56px 18px;
+  padding: 12px 14px 56px 18px;
   background: var(--bg-sidebar);
   border-right: 1px solid var(--border-soft);
   overflow-y: auto;
@@ -310,6 +311,8 @@ details.frontmatter {
   border: 1px solid var(--border-soft); border-radius: 8px; padding: 6px 12px;
 }
 details.frontmatter summary { cursor: pointer; }
+/* The heading right after the front matter is in effect the top of the page: no big gap above it. */
+details.frontmatter + :is(h1, h2, h3, h4, h5, h6) { margin-top: .5em; }
 details.frontmatter pre { margin: 8px 0 2px; font: 12.5px/1.55 var(--mono); color: var(--soft-text); white-space: pre-wrap; }
 .render-error { color: var(--err); white-space: pre-wrap; }
 

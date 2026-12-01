@@ -1,5 +1,5 @@
 // MD Reader — renders Markdown (+ KaTeX math, Mermaid, GFM tables) into #content.
-// Swift calls MDR.render(text, dir, keepScroll), MDR.setOutline(on, animate), MDR.setTopInset(px),
+// Swift calls MDR.render(text, dir, keepScroll), MDR.setOutline(on, animate),
 // MDR.setTheme('dark' | 'light' | 'paper');
 // this page talks back through window.webkit.messageHandlers.mdr.
 (() => {
@@ -346,11 +346,6 @@
   }
   applyTheme(document.documentElement.dataset.theme || 'dark');
 
-  // Room for the native title bar, which overlays the page and auto-hides.
-  function setTopInset(px) {
-    document.documentElement.style.setProperty('--top-inset', `${px}px`);
-  }
-
-  window.MDR = { render, setOutline, setTopInset, setTheme };
+  window.MDR = { render, setOutline, setTheme };
   post({ type: 'ready' });
 })();

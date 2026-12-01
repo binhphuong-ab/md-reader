@@ -82,7 +82,6 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, WKNavi
         case "ready":
             pageReady = true
             setOutline(UserDefaults.standard.object(forKey: Self.outlineKey) as? Bool ?? true)
-            webView.evaluateJavaScript("MDR.setTopInset(\(Int(chrome.barHeight.rounded())))")
             webView.evaluateJavaScript("MDR.setTheme('\(Theme.current.rawValue)')")   // in case it changed while loading
             render(keepScroll: false)
             window?.makeFirstResponder(webView)

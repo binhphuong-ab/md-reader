@@ -26,7 +26,7 @@ final class ChromeAutoHider {
         setVisible(false, animated: false)
     }
 
-    /// Height of the bar in points: the page leaves this much room at the top.
+    /// Height of the bar in points (traffic lights, title and toolbar).
     var barHeight: CGFloat {
         guard let window else { return 0 }
         return max(0, window.frame.height - window.contentLayoutRect.height)
