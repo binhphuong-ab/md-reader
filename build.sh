@@ -1,18 +1,21 @@
 #!/bin/bash
-# Builds "MD Reader.app" from the Swift package.
+# Builds "MD Reader.app" from the Swift package. Apple Silicon (arm64) only: no Intel slice.
 #   ./build.sh               build + install to /Applications
 #   ./build.sh --no-install  build only (./MD Reader.app)
+# tools/package.sh turns the built app into a .zip and a .dmg in dist/.
 set -euo pipefail
 cd "$(dirname "$0")"
 APP_NAME="MD Reader"
 EXEC_NAME="MDReader"
 BUNDLE_ID="com.binhphuong-ab.mdreader"
 BUNDLE="$APP_NAME.app"
-VERSION="1.0.0"
+VERSION="1.1.0"
 
 echo "==> swift build"
-swift build -c release 2>&1 | grep -v "search path .* not found" || true
-[ -x ".build/release/$EXEC_NAME" ] || { echo "build failed"; exit 1; }
+swift build -c release --arch arm64 2>&1 | grep -v "search path .* not found" || true
+BIN="$(swift build -c release --arch arm64 --show-bin-path)/$EXEC_NAME"   # the layout differs between Swift versions
+[ -x "$BIN" ] || { echo "build failed"; exit 1; }
+[ "$(lipo -archs "$BIN")" = "arm64" ] || { echo "expected an arm64-only binary, got: $(lipo -archs "$BIN")"; exit 1; }
 
 echo "==> icon"
 rm -rf build/AppIcon.iconset && mkdir -p build
@@ -22,7 +25,7 @@ iconutil -c icns build/AppIcon.iconset -o build/AppIcon.icns
 echo "==> bundle"
 rm -rf "$BUNDLE"
 mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
-cp ".build/release/$EXEC_NAME" "$BUNDLE/Contents/MacOS/$EXEC_NAME"
+cp "$BIN" "$BUNDLE/Contents/MacOS/$EXEC_NAME"
 cp build/AppIcon.icns "$BUNDLE/Contents/Resources/AppIcon.icns"
 cp -R Web "$BUNDLE/Contents/Resources/web"
 
@@ -40,6 +43,8 @@ cat > "$BUNDLE/Contents/Info.plist" <<PLIST
     <key>CFBundleExecutable</key>           <string>$EXEC_NAME</string>
     <key>CFBundleIconFile</key>             <string>AppIcon</string>
     <key>LSMinimumSystemVersion</key>       <string>14.0</string>
+    <key>LSArchitecturePriority</key>       <array><string>arm64</string></array>
+    <key>LSRequiresNativeExecution</key>    <true/>
     <key>NSHighResolutionCapable</key>      <true/>
     <key>NSRequiresAquaSystemAppearance</key><false/>
     <key>LSApplicationCategoryType</key>    <string>public.app-category.productivity</string>

@@ -1,10 +1,12 @@
 # MD Reader
 
-A small, dark-themed macOS reader for Markdown files, with:
+A small macOS reader for Markdown files, for Apple Silicon Macs, with:
 
 - **LaTeX**: `$…$`, `$$…$$`, `\(…\)`, `\[…\]` and ```` ```math ```` blocks (KaTeX)
 - **Mermaid**: every diagram type; click a diagram to view it full-window, Esc to close
 - **GFM tables**, task lists, footnotes, syntax-highlighted code with a Copy button
+- **Three themes** in View ▸ Theme: Dark, Light, and Paper (warm newsprint yellow), all with
+  dark-green accents; diagrams and code colours follow the theme
 - **Outline sidebar** that tracks your position (⌃⌘S to show/hide)
 - **Distraction-free**: the title bar is hidden and shows only while the mouse is at the top edge
 - **Live reload**: the page updates when the file changes on disk and keeps your scroll position
@@ -36,9 +38,12 @@ There is also an Android version, in its own repo:
 ```bash
 ./build.sh              # builds and installs /Applications/MD Reader.app
 ./build.sh --no-install
+tools/package.sh        # dist/MD-Reader-<version>-arm64.zip and .dmg, to share
 ```
 
-Needs only the Command Line Tools (no Xcode). It is set as the default app for `.md`
+Apple Silicon only: the app is built for arm64 and has no Intel slice. Needs macOS 14+
+and only the Command Line Tools (no Xcode). The packages are ad-hoc signed, not
+notarized, so on another Mac open the app the first time with right-click → Open. It is set as the default app for `.md`
 (to set it again on another Mac:
 Finder → select any .md → Get Info → Open with: MD Reader → Change All…).
 

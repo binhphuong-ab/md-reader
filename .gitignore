@@ -2,3 +2,5 @@
 build/
 *.app
 tools/vendor-src/
+dist/
+.DS_Store
