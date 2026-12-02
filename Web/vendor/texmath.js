@@ -330,10 +330,14 @@ texmath.rules = {
             }
         ]
     },
+    // MD Reader patch: the three `$$…$$` regexes below originally used `([^$]*?[^\\])`, which
+    // rejects any `$` inside the formula, even an escaped `\$` (e.g. `$$x = \$5$$`). Such formulas
+    // then fell through to the `$…$` rule (KaTeX error) or rendered as raw text. Now `\$` (and any
+    // other backslash escape) is allowed inside. Re-apply if texmath.js is ever updated.
     dollars: {
         inline: [
             {   name: 'math_inline_double',
-                rex: /\${2}([^$]*?[^\\])\${2}/gy,
+                rex: /\${2}((?:\\[\s\S]|[^\\$])+?)\${2}/gy,
                 tmpl: '<section><eqn>$1</eqn></section>',
                 tag: '$$',
                 displayMode: true,
@@ -351,12 +355,12 @@ texmath.rules = {
         ],
         block: [
             {   name: 'math_block_eqno',
-                rex: /\${2}([^$]*?[^\\])\${2}\s*?\(([^)\s]+?)\)/gmy,
+                rex: /\${2}((?:\\[\s\S]|[^\\$])+?)\${2}\s*?\(([^)\s]+?)\)/gmy,
                 tmpl: '<section class="eqno"><eqn>$1</eqn><span>($2)</span></section>',
                 tag: '$$'
             },
             {   name: 'math_block',
-                rex: /\${2}([^$]*?[^\\])\${2}/gmy,
+                rex: /\${2}((?:\\[\s\S]|[^\\$])+?)\${2}/gmy,
                 tmpl: '<section><eqn>$1</eqn></section>',
                 tag: '$$'
             }
