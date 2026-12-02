@@ -34,13 +34,15 @@ function texmath(md, options) {
     for (const rule of delimiters.inline) {
         if (!!outerSpace && 'outerSpace' in rule) rule.outerSpace = true;
         md.inline.ruler.before('escape', rule.name, texmath.inline(rule));  // ! important
-        md.renderer.rules[rule.name] = (tokens, idx) => rule.tmpl.replace(/\$1/,texmath.render(tokens[idx].content,!!rule.displayMode,katexOptions));
+        // MD Reader patch: function replacers, so `$&`, `$'`, `` $` `` in the rendered HTML (e.g. a
+        // KaTeX error message quoting '$') are inserted literally, not read as replacement patterns.
+        md.renderer.rules[rule.name] = (tokens, idx) => rule.tmpl.replace(/\$1/,() => texmath.render(tokens[idx].content,!!rule.displayMode,katexOptions));
     }
     // inject block rules to markdown-it
     for (const rule of delimiters.block) {
         md.block.ruler.before('fence', rule.name, texmath.block(rule));  // ! important for ```math delimiters
-        md.renderer.rules[rule.name] = (tokens, idx) => rule.tmpl.replace(/\$2/,escapeHTML(tokens[idx].info))  // equation number .. ?
-                                                                 .replace(/\$1/,texmath.render(tokens[idx].content,true,katexOptions));
+        md.renderer.rules[rule.name] = (tokens, idx) => rule.tmpl.replace(/\$2/,() => escapeHTML(tokens[idx].info))  // equation number .. ?
+                                                                 .replace(/\$1/,() => texmath.render(tokens[idx].content,true,katexOptions));
     }
 }
 
@@ -129,10 +131,14 @@ texmath.render = function(tex,displayMode,options) {
     options.displayMode = displayMode;
     let res;
     try {
-        res = texmath.katex.renderToString(tex, options);
+        // MD Reader patch: always let KaTeX throw and build the error span here. KaTeX 0.19.1's own
+        // error span (throwOnError: false) shows the word "undefined" instead of the formula when
+        // the formula holds accented text such as Vietnamese ("$ ì" → "undefined").
+        res = texmath.katex.renderToString(tex, Object.assign({}, options, { throwOnError: true }));
     }
     catch(err) {
-        res = escapeHTML(`${tex}:${err.message}`)
+        if (options.throwOnError) throw err;
+        res = `<span class="katex-error" title="${escapeHTML(String(err.message))}" style="color:#cc0000">${escapeHTML(tex)}</span>`;
     }
     return res;
 }
