@@ -9,7 +9,7 @@ APP_NAME="MD Reader"
 EXEC_NAME="MDReader"
 BUNDLE_ID="com.binhphuong-ab.mdreader"
 BUNDLE="$APP_NAME.app"
-VERSION="1.1.0"
+VERSION="1.2.0"
 
 echo "==> swift build"
 swift build -c release --arch arm64 2>&1 | grep -v "search path .* not found" || true
